@@ -47,7 +47,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
   ],
 })
 export class AppModule {
+  constructor(private readonly configService: ConfigService) {}
+
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(cookieSession({ keys: ['key1'] })).forRoutes('*');
+    const key = this.configService.get<string>('COOKIE_SESSION_KEY');
+    if (!key?.trim()) throw new Error('COOKIE_SESSION_KEY must be configured');
+    consumer.apply(cookieSession({ keys: [key] })).forRoutes('*');
   }
 }
