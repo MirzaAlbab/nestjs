@@ -17,7 +17,7 @@ export class User {
   @Exclude()
   password: string;
 
-  @Column({ default: true })
+  @Column({ default: false })
   isAdmin: boolean;
 
   @OneToMany(() => Item, (item) => item.user)

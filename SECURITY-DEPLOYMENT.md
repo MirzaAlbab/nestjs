@@ -1,0 +1,9 @@
+# Security deployment notes
+
+Set `COOKIE_SESSION_KEY` to a unique, high-entropy secret in the deployment environment (for example, generate 32 random bytes with a trusted secrets manager). Never commit it to the repository or reuse the old literal key. Startup fails if it is unset or whitespace. Rotating the key invalidates existing signed sessions; plan to log users in again.
+
+Existing sessions signed with the previously published key should be considered compromised and invalidated. Audit existing users: the old schema defaulted `isAdmin` to true, so registrations made before this change may still have admin privileges. Explicitly revoke those privileges after identifying legitimate administrators. Changing the database default does **not** migrate existing rows. `synchronize: true` is currently enabled; use controlled migrations before production deployments.
+
+`POST /users` now returns 403; use `POST /auth/register`. Account reads and changes are restricted to the authenticated account, and account updates cannot set `isAdmin` or replace a password without hashing. Existing password-reset/change flows require a dedicated authenticated endpoint. Cookie-session signs rather than encrypts cookies; avoid putting sensitive data in sessions.
+
+Dependency audit (npm audit --omit=dev, December 5, 2026): the compatible lockfile refresh reduced findings from 38 (4 critical, 18 high) to 23 (1 critical, 8 high). The remaining critical finding is `tar` in the `sqlite3`/`node-gyp` dependency tree; npm suggests `sqlite3@6.0.1`, a major upgrade. Remaining high findings involve `@nestjs/config`/`lodash`, `@nestjs/platform-express`/`body-parser`/`multer`, and `sqlite3`/`node-gyp`/`cacache`. npm suggests major upgrades of Nest packages and sqlite3 for these. These were not forced because they need compatibility testing and a separate migration. Run `npm audit --omit=dev` again before deployment; audit counts depend on the registry's advisory state.
